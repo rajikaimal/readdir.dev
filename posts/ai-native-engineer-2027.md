@@ -3,7 +3,7 @@ title: "AI native software engineer - leveraging LLMs"
 publishedAt: 2026-12-14
 ---
 
-Round two, here we go! I posted the first version of ['most important skills'](/posts/ai-native-engineer) for software engineers at the end of 2025. A lot has changed in a year. The pace of LLMs and the general software ecosystem around LLMs have grown significantly. Are software engineers still relevant? Yes. Are the skills still relevant? Yes. However, as was always the case, software engineering is a constantly moving field, and the pace of change has become even faster in the post-LLM era.
+Round two, here we go! I posted the first version of ['most important skill'](/posts/ai-native-engineer) for software engineers at the end of 2025. A lot has changed in a year. The pace of LLMs and the general software ecosystem around LLMs have grown significantly. Are software engineers still relevant? Yes. Are the skills still relevant? Yes. However, as was always the case, software engineering is a constantly moving field, and the pace of change has become even faster in the post-LLM era.
 
 In the pre-LLM era, software engineers still had to consistently learn new technologies and improve various skills such as system design, debugging and incident handling etc. However, in the post-LLM era, the bar is high. Engineers can't be stagnant. Constant improvement is vital. It's not just the technical skills that are expected from software engineers now. They have to be extremely product-minded. Why? Because code generation has become cheaper over the last few years, and execution is becoming cheap too, although code generation has its own challenges such as code reviews etc. Being a product-minded software engineer is quite crucial to provide value to organizations.
 
