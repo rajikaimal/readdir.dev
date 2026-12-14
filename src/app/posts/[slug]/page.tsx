@@ -1,5 +1,6 @@
 import { getAllPostIds, getPostData } from '@/lib/posts';
 import { notFound } from 'next/navigation';
+import type { Metadata } from 'next';
 import { Separator } from '@/components/ui/separator';
 import { BackButton } from '@/components/back-button';
 
@@ -7,6 +8,44 @@ interface Props {
   params: Promise<{
     slug: string;
   }>;
+}
+
+function excerpt(html?: string) {
+  return (html ?? '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&[a-z]+;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 160);
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const post = await getPostData(slug);
+
+  if (!post) {
+    return {};
+  }
+
+  const description =
+    excerpt(post.contentHtml) || 'A personal blog about development and tech.';
+
+  return {
+    title: post.title,
+    description,
+    openGraph: {
+      type: 'article',
+      title: post.title,
+      description,
+      publishedTime: post.date,
+      url: `/posts/${slug}`,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: post.title,
+      description,
+    },
+  };
 }
 
 export async function generateStaticParams() {

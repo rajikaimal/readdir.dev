@@ -19,8 +19,24 @@ const iceberg = Iceberg({
 });
 
 export const metadata: Metadata = {
-  title: "readdir.dev",
+  metadataBase: new URL("https://readdir.dev"),
+  title: {
+    default: "readdir.dev",
+    template: "%s | readdir.dev",
+  },
   description: "A personal blog about development and tech.",
+  openGraph: {
+    type: "website",
+    siteName: "readdir.dev",
+    title: "readdir.dev",
+    description: "A personal blog about development and tech.",
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "readdir.dev",
+    description: "A personal blog about development and tech.",
+  },
 };
 
 import { ThemeProvider } from "@/components/theme-provider";
