@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { Separator } from '@/components/ui/separator';
 import { BackButton } from '@/components/back-button';
+import { ShareButton } from '@/components/share-button';
 
 interface Props {
   params: Promise<{
@@ -71,7 +72,10 @@ export default async function Post({ params }: Props) {
 
       <header className="mb-8 text-center">
         <h1 className="text-2xl font-bold tracking-tighter mb-2">{postData.title}</h1>
-        <time className="text-xs text-muted-foreground font-mono">{postData.date}</time>
+        <div className="flex items-center justify-center gap-1">
+          <time className="text-xs text-muted-foreground font-mono">{postData.date}</time>
+          <ShareButton title={postData.title} />
+        </div>
       </header>
       
       <Separator className="my-8" />
