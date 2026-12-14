@@ -1,5 +1,5 @@
 ---
-title: "AI native software engineer - 2027"
+title: "AI native software engineer - leveraging LLMs"
 publishedAt: 2026-12-14
 ---
 
