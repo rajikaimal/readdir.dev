@@ -1,6 +1,7 @@
 import { getAllPostIds, getPostData } from '@/lib/posts';
 import { notFound } from 'next/navigation';
 import { Separator } from '@/components/ui/separator';
+import { BackButton } from '@/components/back-button';
 
 interface Props {
   params: Promise<{
@@ -24,7 +25,11 @@ export default async function Post({ params }: Props) {
   }
 
   return (
-    <article className="container mx-auto py-10 px-4 max-w-2xl">
+    <article className="container mx-auto pt-16 pb-10 px-4 max-w-2xl">
+      <div className="absolute top-4 left-4 z-50">
+        <BackButton />
+      </div>
+
       <header className="mb-8 text-center">
         <h1 className="text-2xl font-bold tracking-tighter mb-2">{postData.title}</h1>
         <time className="text-xs text-muted-foreground font-mono">{postData.date}</time>
