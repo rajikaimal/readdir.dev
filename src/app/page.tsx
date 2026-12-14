@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Github, Linkedin } from "lucide-react";
 import { getSortedPostsData } from "@/lib/posts";
 import { Separator } from "@/components/ui/separator";
 
@@ -14,21 +15,25 @@ export default function Home() {
         <p className="text-muted-foreground text-sm tracking-tight mb-4">
           Progress over perfection
         </p>
-        <div className="flex justify-center gap-4 text-sm">
+        <div className="flex items-center justify-center gap-4">
           <a
             href="https://github.com/rajikaimal"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-muted-foreground hover:text-foreground transition-colors underline underline-offset-4"
+            aria-label="GitHub"
+            className="text-muted-foreground hover:text-foreground transition-colors"
           >
-            GitHub
+            <Github className="size-5" aria-hidden="true" />
           </a>
-          {/* <Link 
-            href="/resume" 
-            className="text-muted-foreground hover:text-foreground transition-colors underline underline-offset-4"
+          <a
+            href="https://www.linkedin.com/in/rajikaimal/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="LinkedIn"
+            className="text-muted-foreground hover:text-foreground transition-colors"
           >
-            Resume
-          </Link> */}
+            <Linkedin className="size-5" aria-hidden="true" />
+          </a>
         </div>
       </header>
 
