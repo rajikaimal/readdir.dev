@@ -35,14 +35,6 @@ export default function Home() {
             <Linkedin className="size-5" aria-hidden="true" />
           </a>
         </div>
-        <p className="mt-4">
-          <Link
-            href="/dutch"
-            className="text-xs text-muted-foreground font-mono hover:text-foreground transition-colors"
-          >
-            Dutch
-          </Link>
-        </p>
       </header>
 
       <Separator className="my-6" />
