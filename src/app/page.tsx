@@ -58,6 +58,17 @@ export default function Home() {
           </Link>
         ))}
       </div>
+
+      <Separator className="my-6" />
+
+      <p className="text-center">
+        <Link
+          href="/dutch"
+          className="text-xs text-muted-foreground font-mono hover:text-foreground transition-colors"
+        >
+          Dutch writing practice
+        </Link>
+      </p>
     </div>
   );
 }
