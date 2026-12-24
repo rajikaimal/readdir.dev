@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -16,7 +16,12 @@ import {
   type CefrLevel,
   type DutchSentence,
 } from "@/lib/dutch-sentences";
-import { compareTyping, type CharStatus } from "@/lib/dutch-typing";
+import {
+  compareTyping,
+  displayIndexForTypedCaret,
+  typedIndexForDisplayCaret,
+  type CharStatus,
+} from "@/lib/dutch-typing";
 import { cn } from "@/lib/utils";
 
 const BATCH_SIZE = 3;
@@ -35,12 +40,66 @@ function statusClass(status: CharStatus): string {
   }
 }
 
+type CaretRange = {
+  start: number;
+  end: number;
+  focus: number;
+};
+
+function readCaret(input: HTMLTextAreaElement): CaretRange {
+  const start = input.selectionStart ?? 0;
+  const end = input.selectionEnd ?? 0;
+  return {
+    start,
+    end,
+    focus: input.selectionDirection === "backward" ? start : end,
+  };
+}
+
+function displayCaretFromPoint(
+  root: HTMLElement,
+  clientX: number,
+  clientY: number
+): number {
+  const chars = [...root.querySelectorAll<HTMLElement>("[data-display-index]")];
+  if (chars.length === 0) {
+    return 0;
+  }
+
+  let bestIndex = 0;
+  let bestDistance = Number.POSITIVE_INFINITY;
+
+  for (const node of chars) {
+    const rect = node.getBoundingClientRect();
+    const index = Number(node.dataset.displayIndex);
+    const beforeX = rect.left;
+    const afterX = rect.right;
+    const midY = rect.top + rect.height / 2;
+    const vertical = Math.abs(clientY - midY);
+    const beforeDistance = vertical * 1000 + Math.abs(clientX - beforeX);
+    const afterDistance = vertical * 1000 + Math.abs(clientX - afterX);
+
+    if (beforeDistance < bestDistance) {
+      bestDistance = beforeDistance;
+      bestIndex = index;
+    }
+    if (afterDistance < bestDistance) {
+      bestDistance = afterDistance;
+      bestIndex = index + 1;
+    }
+  }
+
+  return bestIndex;
+}
+
 export function DutchPractice({ sentences }: { sentences: DutchSentence[] }) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const displayRef = useRef<HTMLParagraphElement>(null);
   const [level, setLevel] = useState<CefrLevel>("A1");
   const [batch, setBatch] = useState<DutchSentence[]>([]);
   const [index, setIndex] = useState(0);
   const [typed, setTyped] = useState("");
+  const [caret, setCaret] = useState<CaretRange>({ start: 0, end: 0, focus: 0 });
   const [usedIds, setUsedIds] = useState<string[]>([]);
   const [showTranslation, setShowTranslation] = useState(true);
   const [finishedBatch, setFinishedBatch] = useState(false);
@@ -50,6 +109,45 @@ export function DutchPractice({ sentences }: { sentences: DutchSentence[] }) {
     () => (current ? compareTyping(current.dutch, typed) : null),
     [current, typed]
   );
+  const caretDisplayIndex = comparison
+    ? displayIndexForTypedCaret(comparison.display, caret.focus)
+    : 0;
+  const selectionStartIndex = comparison
+    ? displayIndexForTypedCaret(comparison.display, Math.min(caret.start, caret.end))
+    : 0;
+  const selectionEndIndex = comparison
+    ? displayIndexForTypedCaret(comparison.display, Math.max(caret.start, caret.end))
+    : 0;
+
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (!input || document.activeElement !== input) {
+      return;
+    }
+    if (input.selectionStart !== caret.start || input.selectionEnd !== caret.end) {
+      input.setSelectionRange(
+        caret.start,
+        caret.end,
+        caret.focus === caret.start && caret.start !== caret.end
+          ? "backward"
+          : "forward"
+      );
+    }
+  }, [caret, typed, comparison]);
+
+  function syncCaret(input: HTMLTextAreaElement) {
+    setCaret(readCaret(input));
+  }
+
+  function focusInput(nextCaret: CaretRange = { start: 0, end: 0, focus: 0 }) {
+    setCaret(nextCaret);
+    queueMicrotask(() => {
+      const input = inputRef.current;
+      if (!input) return;
+      input.focus();
+      input.setSelectionRange(nextCaret.start, nextCaret.end);
+    });
+  }
 
   function loadBatch(nextLevel: CefrLevel, excludeIds: string[]) {
     const nextBatch = pickSentences(nextLevel, BATCH_SIZE, excludeIds, sentences);
@@ -58,7 +156,7 @@ export function DutchPractice({ sentences }: { sentences: DutchSentence[] }) {
     setTyped("");
     setFinishedBatch(false);
     setUsedIds([...excludeIds, ...nextBatch.map((sentence) => sentence.id)]);
-    queueMicrotask(() => inputRef.current?.focus());
+    focusInput();
   }
 
   function handleLevelChange(nextLevel: CefrLevel) {
@@ -66,6 +164,7 @@ export function DutchPractice({ sentences }: { sentences: DutchSentence[] }) {
     setBatch([]);
     setIndex(0);
     setTyped("");
+    setCaret({ start: 0, end: 0, focus: 0 });
     setFinishedBatch(false);
     setUsedIds([]);
   }
@@ -78,7 +177,24 @@ export function DutchPractice({ sentences }: { sentences: DutchSentence[] }) {
     }
     setIndex((value) => value + 1);
     setTyped("");
-    queueMicrotask(() => inputRef.current?.focus());
+    focusInput();
+  }
+
+  function placeCaretFromPointer(clientX: number, clientY: number) {
+    const input = inputRef.current;
+    const display = displayRef.current;
+    if (!input || !display || !comparison) {
+      return;
+    }
+
+    const displayCaret = displayCaretFromPoint(display, clientX, clientY);
+    const typedCaret = Math.min(
+      typed.length,
+      typedIndexForDisplayCaret(comparison.display, displayCaret)
+    );
+    input.focus();
+    input.setSelectionRange(typedCaret, typedCaret);
+    setCaret({ start: typedCaret, end: typedCaret, focus: typedCaret });
   }
 
   return (
@@ -147,22 +263,45 @@ export function DutchPractice({ sentences }: { sentences: DutchSentence[] }) {
           <CardContent className="flex flex-col gap-4">
             <div
               className="relative cursor-text rounded-lg border bg-background px-3 py-3"
-              onClick={() => inputRef.current?.focus()}
+              onMouseUp={(event) => {
+                if (event.button !== 0) return;
+                const input = inputRef.current;
+                if (input && input.selectionStart !== input.selectionEnd) {
+                  syncCaret(input);
+                  return;
+                }
+                placeCaretFromPointer(event.clientX, event.clientY);
+              }}
             >
               <p
+                ref={displayRef}
                 lang="nl"
                 className="min-h-8 whitespace-pre-wrap break-words text-lg leading-8 tracking-tight"
                 aria-hidden="true"
               >
-                {comparison.display.map((item, charIndex) => (
-                  <span key={`${charIndex}-${item.char}-${item.status}`}>
-                    {charIndex === comparison.caretIndex ? (
-                      <span className="ml-px inline-block h-5 w-px translate-y-0.5 animate-pulse bg-foreground align-middle" />
-                    ) : null}
-                    <span className={statusClass(item.status)}>{item.char}</span>
-                  </span>
-                ))}
-                {comparison.caretIndex >= comparison.display.length ? (
+                {comparison.display.map((item, charIndex) => {
+                  const selected =
+                    caret.start !== caret.end &&
+                    charIndex >= selectionStartIndex &&
+                    charIndex < selectionEndIndex;
+                  return (
+                    <span key={`${charIndex}-${item.char}-${item.status}`}>
+                      {charIndex === caretDisplayIndex ? (
+                        <span className="ml-px inline-block h-5 w-px translate-y-0.5 animate-pulse bg-foreground align-middle" />
+                      ) : null}
+                      <span
+                        data-display-index={charIndex}
+                        className={cn(
+                          statusClass(item.status),
+                          selected && "rounded-sm bg-orange-500/20"
+                        )}
+                      >
+                        {item.char}
+                      </span>
+                    </span>
+                  );
+                })}
+                {caretDisplayIndex >= comparison.display.length ? (
                   <span className="ml-px inline-block h-5 w-px translate-y-0.5 animate-pulse bg-foreground align-middle" />
                 ) : null}
               </p>
@@ -173,7 +312,13 @@ export function DutchPractice({ sentences }: { sentences: DutchSentence[] }) {
                 id="dutch-typing-input"
                 ref={inputRef}
                 value={typed}
-                onChange={(event) => setTyped(event.target.value.replace(/\n/g, ""))}
+                onChange={(event) => {
+                  const nextTyped = event.target.value.replace(/\n/g, "");
+                  setTyped(nextTyped);
+                  setCaret(readCaret(event.target));
+                }}
+                onSelect={(event) => syncCaret(event.currentTarget)}
+                onKeyUp={(event) => syncCaret(event.currentTarget)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") {
                     event.preventDefault();

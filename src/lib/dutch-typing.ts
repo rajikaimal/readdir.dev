@@ -108,6 +108,46 @@ function caretAfterTyped(display: DisplayChar[]): number {
   return 0;
 }
 
+function isTypedStatus(status: CharStatus): boolean {
+  return status === "correct" || status === "incorrect" || status === "extra";
+}
+
+export function displayIndexForTypedCaret(
+  display: DisplayChar[],
+  typedCaret: number
+): number {
+  if (typedCaret <= 0) {
+    return 0;
+  }
+
+  let seen = 0;
+  for (let i = 0; i < display.length; i += 1) {
+    if (!isTypedStatus(display[i].status)) {
+      continue;
+    }
+    seen += 1;
+    if (seen === typedCaret) {
+      return i + 1;
+    }
+  }
+
+  return display.length;
+}
+
+export function typedIndexForDisplayCaret(
+  display: DisplayChar[],
+  displayCaret: number
+): number {
+  let typedIndex = 0;
+  const limit = Math.max(0, Math.min(displayCaret, display.length));
+  for (let i = 0; i < limit; i += 1) {
+    if (isTypedStatus(display[i].status)) {
+      typedIndex += 1;
+    }
+  }
+  return typedIndex;
+}
+
 export function compareTyping(targetRaw: string, typedRaw: string): TypingComparison {
   const target = normalize(targetRaw);
   let typed = normalize(typedRaw);
