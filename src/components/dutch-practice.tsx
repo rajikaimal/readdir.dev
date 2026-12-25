@@ -25,6 +25,16 @@ import {
 import { cn } from "@/lib/utils";
 
 const BATCH_SIZE = 3;
+const TAP_MOVE_PX = 8;
+const IGNORE_MOUSE_AFTER_TOUCH_MS = 700;
+
+type PointerGesture = {
+  pointerId: number;
+  x: number;
+  y: number;
+  dragged: boolean;
+  pointerType: string;
+};
 
 function statusClass(status: CharStatus): string {
   switch (status) {
@@ -95,6 +105,9 @@ function displayCaretFromPoint(
 export function DutchPractice({ sentences }: { sentences: DutchSentence[] }) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const displayRef = useRef<HTMLParagraphElement>(null);
+  const pointerGestureRef = useRef<PointerGesture | null>(null);
+  const ignoreMouseUpUntilRef = useRef(0);
+  const pendingTouchTapRef = useRef<{ x: number; y: number } | null>(null);
   const [level, setLevel] = useState<CefrLevel>("A1");
   const [batch, setBatch] = useState<DutchSentence[]>([]);
   const [index, setIndex] = useState(0);
@@ -197,6 +210,84 @@ export function DutchPractice({ sentences }: { sentences: DutchSentence[] }) {
     setCaret({ start: typedCaret, end: typedCaret, focus: typedCaret });
   }
 
+  function handlePointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "mouse" && event.button !== 0) {
+      return;
+    }
+    pointerGestureRef.current = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      dragged: false,
+      pointerType: event.pointerType,
+    };
+  }
+
+  function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    const gesture = pointerGestureRef.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) {
+      return;
+    }
+    const moved = Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y);
+    if (moved > TAP_MOVE_PX) {
+      gesture.dragged = true;
+    }
+  }
+
+  function handlePointerUp(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "mouse" && event.button !== 0) {
+      return;
+    }
+
+    const gesture = pointerGestureRef.current;
+    pointerGestureRef.current = null;
+
+    if (event.pointerType !== "mouse") {
+      ignoreMouseUpUntilRef.current = Date.now() + IGNORE_MOUSE_AFTER_TOUCH_MS;
+    }
+
+    const dragged =
+      gesture?.pointerId === event.pointerId ? gesture.dragged : false;
+    if (dragged) {
+      pendingTouchTapRef.current = null;
+      const input = inputRef.current;
+      if (input) {
+        syncCaret(input);
+      }
+      return;
+    }
+
+    if (event.pointerType !== "mouse") {
+      pendingTouchTapRef.current = { x: event.clientX, y: event.clientY };
+    } else {
+      pendingTouchTapRef.current = null;
+    }
+
+    placeCaretFromPointer(event.clientX, event.clientY);
+  }
+
+  function handlePointerCancel(event: React.PointerEvent<HTMLDivElement>) {
+    if (pointerGestureRef.current?.pointerId === event.pointerId) {
+      pointerGestureRef.current = null;
+    }
+  }
+
+  function handleMouseUp(event: React.MouseEvent<HTMLDivElement>) {
+    if (event.button !== 0) {
+      return;
+    }
+    if (Date.now() >= ignoreMouseUpUntilRef.current) {
+      return;
+    }
+
+    event.preventDefault();
+    const pendingTap = pendingTouchTapRef.current;
+    pendingTouchTapRef.current = null;
+    if (pendingTap) {
+      placeCaretFromPointer(pendingTap.x, pendingTap.y);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -263,15 +354,11 @@ export function DutchPractice({ sentences }: { sentences: DutchSentence[] }) {
           <CardContent className="flex flex-col gap-4">
             <div
               className="relative cursor-text rounded-lg border bg-background px-3 py-3"
-              onMouseUp={(event) => {
-                if (event.button !== 0) return;
-                const input = inputRef.current;
-                if (input && input.selectionStart !== input.selectionEnd) {
-                  syncCaret(input);
-                  return;
-                }
-                placeCaretFromPointer(event.clientX, event.clientY);
-              }}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={handlePointerCancel}
+              onMouseUp={handleMouseUp}
             >
               <p
                 ref={displayRef}
@@ -313,6 +400,7 @@ export function DutchPractice({ sentences }: { sentences: DutchSentence[] }) {
                 ref={inputRef}
                 value={typed}
                 onChange={(event) => {
+                  pendingTouchTapRef.current = null;
                   const nextTyped = event.target.value.replace(/\n/g, "");
                   setTyped(nextTyped);
                   setCaret(readCaret(event.target));
@@ -320,6 +408,7 @@ export function DutchPractice({ sentences }: { sentences: DutchSentence[] }) {
                 onSelect={(event) => syncCaret(event.currentTarget)}
                 onKeyUp={(event) => syncCaret(event.currentTarget)}
                 onKeyDown={(event) => {
+                  pendingTouchTapRef.current = null;
                   if (event.key === "Enter") {
                     event.preventDefault();
                     goNext();
