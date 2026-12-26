@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -84,8 +85,41 @@ const FIGURES: Record<
 };
 
 const CUE_MS = 120;
+const DRAIN_MS = 70;
+const FLASH_MS = 33;
+const ARRIVAL_MS = 150;
 const COOLDOWN_MS = 700;
 const TAP_SLOP_PX = 10;
+
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function SwapCueRings({ slotClass }: { slotClass: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      data-swap-cue="rings"
+      className={`swap-rings absolute size-14 md:size-16 ${slotClass}`}
+    >
+      <span className="swap-ring swap-ring-outer" />
+      <span className="swap-ring swap-ring-mid" />
+      <span className="swap-ring swap-ring-inner" />
+    </div>
+  );
+}
+
+function SwapArrivalRing({ slotClass }: { slotClass: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      data-swap-arrival="ring"
+      className={`swap-rings absolute size-14 md:size-16 ${slotClass}`}
+    >
+      <span className="swap-ring swap-ring-arrival" />
+    </div>
+  );
+}
 
 function slotForFigure(
   occupants: Record<string, Occupant>,
@@ -120,21 +154,63 @@ export function HomeSwapStage() {
   const [reduceMotion, setReduceMotion] = useState(false);
   const [occupants, setOccupants] =
     useState<Record<string, Occupant>>(DESKTOP_INITIAL);
-  const [cueSlot, setCueSlot] = useState<SlotId | null>(null);
+  const [cue, setCue] = useState<{ from: SlotId; to: SlotId } | null>(null);
+  const [draining, setDraining] = useState(false);
+  const [flash, setFlash] = useState(false);
+  const [arrivalSlot, setArrivalSlot] = useState<SlotId | null>(null);
   const coolingDown = useRef(false);
   const cooldownTimer = useRef<number | null>(null);
   const activeFigure = useRef<FigureId | null>(null);
   const cueTimer = useRef<number | null>(null);
+  const drainTimer = useRef<number | null>(null);
+  const flashTimer = useRef<number | null>(null);
+  const arrivalTimer = useRef<number | null>(null);
   const lastPointerType = useRef<string>("mouse");
   const tapStart = useRef<{ x: number; y: number } | null>(null);
   const tapMoved = useRef(false);
   const slotsRef = useRef<Slot[]>(DESKTOP_SLOTS);
+  const occupantsRef = useRef(occupants);
 
   const slots = mobile ? MOBILE_SLOTS : DESKTOP_SLOTS;
 
   useEffect(() => {
     slotsRef.current = slots;
   }, [slots]);
+
+  useEffect(() => {
+    occupantsRef.current = occupants;
+  }, [occupants]);
+
+  const clearCueTimers = useCallback(() => {
+    if (cueTimer.current !== null) {
+      window.clearTimeout(cueTimer.current);
+      cueTimer.current = null;
+    }
+    if (drainTimer.current !== null) {
+      window.clearTimeout(drainTimer.current);
+      drainTimer.current = null;
+    }
+  }, []);
+
+  const clearEffectTimers = useCallback(() => {
+    if (flashTimer.current !== null) {
+      window.clearTimeout(flashTimer.current);
+      flashTimer.current = null;
+    }
+    if (arrivalTimer.current !== null) {
+      window.clearTimeout(arrivalTimer.current);
+      arrivalTimer.current = null;
+    }
+  }, []);
+
+  const resetEffects = useCallback(() => {
+    clearCueTimers();
+    clearEffectTimers();
+    setCue(null);
+    setDraining(false);
+    setFlash(false);
+    setArrivalSlot(null);
+  }, [clearCueTimers, clearEffectTimers]);
 
   useEffect(() => {
     const mobileQuery = window.matchMedia("(max-width: 767px)");
@@ -144,7 +220,7 @@ export function HomeSwapStage() {
       const nextMobile = mobileQuery.matches;
       setMobile(nextMobile);
       setOccupants(nextMobile ? MOBILE_INITIAL : DESKTOP_INITIAL);
-      setCueSlot(null);
+      resetEffects();
     };
     const syncMotion = () => setReduceMotion(motionQuery.matches);
 
@@ -156,45 +232,26 @@ export function HomeSwapStage() {
       mobileQuery.removeEventListener("change", syncMobile);
       motionQuery.removeEventListener("change", syncMotion);
     };
-  }, []);
+  }, [resetEffects]);
 
   useEffect(() => {
     const onVisibility = () => {
       if (document.hidden && cueTimer.current !== null) {
-        window.clearTimeout(cueTimer.current);
-        cueTimer.current = null;
-        setCueSlot(null);
+        resetEffects();
       }
     };
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
-      if (cueTimer.current !== null) {
-        window.clearTimeout(cueTimer.current);
-      }
+      clearCueTimers();
+      clearEffectTimers();
       if (cooldownTimer.current !== null) {
         window.clearTimeout(cooldownTimer.current);
       }
     };
-  }, []);
+  }, [clearCueTimers, clearEffectTimers, resetEffects]);
 
-  function commitSwap(figureId: FigureId) {
-    setOccupants((current) => {
-      const fromId = slotForFigure(current, figureId);
-      const fromSlot = slotsRef.current.find((slot) => slot.id === fromId);
-      if (!fromSlot) {
-        return current;
-      }
-      const target = pickPropSlot(slotsRef.current, current, fromSlot);
-      if (!target) {
-        return current;
-      }
-      return {
-        ...current,
-        [fromSlot.id]: current[target.id],
-        [target.id]: current[fromSlot.id],
-      };
-    });
+  function startCooldown() {
     coolingDown.current = true;
     if (cooldownTimer.current !== null) {
       window.clearTimeout(cooldownTimer.current);
@@ -203,24 +260,66 @@ export function HomeSwapStage() {
       coolingDown.current = false;
       cooldownTimer.current = null;
     }, COOLDOWN_MS);
-    setCueSlot(null);
+  }
+
+  function commitSwap(fromId: SlotId, toId: SlotId, withEffects: boolean) {
+    setOccupants((current) => {
+      const from = current[fromId];
+      const to = current[toId];
+      if (!from || !to || from.kind !== "figure" || to.kind !== "prop") {
+        return current;
+      }
+      return {
+        ...current,
+        [fromId]: to,
+        [toId]: from,
+      };
+    });
+    startCooldown();
+    clearCueTimers();
+    setCue(null);
+    setDraining(false);
+    if (!withEffects) {
+      return;
+    }
+    setFlash(true);
+    setArrivalSlot(toId);
+    flashTimer.current = window.setTimeout(() => {
+      flashTimer.current = null;
+      setFlash(false);
+    }, FLASH_MS);
+    arrivalTimer.current = window.setTimeout(() => {
+      arrivalTimer.current = null;
+      setArrivalSlot(null);
+    }, ARRIVAL_MS);
   }
 
   function requestSwap(figureId: FigureId) {
-    if (reduceMotion) {
-      return;
-    }
     if (coolingDown.current || cueTimer.current !== null) {
       return;
     }
-    const fromId = slotForFigure(occupants, figureId);
-    if (!fromId) {
+    const current = occupantsRef.current;
+    const fromId = slotForFigure(current, figureId);
+    const fromSlot = slotsRef.current.find((slot) => slot.id === fromId);
+    if (!fromId || !fromSlot) {
       return;
     }
-    setCueSlot(fromId);
+    const target = pickPropSlot(slotsRef.current, current, fromSlot);
+    if (!target) {
+      return;
+    }
+    if (prefersReducedMotion() || reduceMotion) {
+      commitSwap(fromId, target.id, false);
+      return;
+    }
+    setCue({ from: fromId, to: target.id });
+    drainTimer.current = window.setTimeout(() => {
+      drainTimer.current = null;
+      setDraining(true);
+    }, CUE_MS - DRAIN_MS);
     cueTimer.current = window.setTimeout(() => {
       cueTimer.current = null;
-      commitSwap(figureId);
+      commitSwap(fromId, target.id, true);
     }, CUE_MS);
   }
 
@@ -288,7 +387,14 @@ export function HomeSwapStage() {
   );
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+    <div
+      data-swap-stage=""
+      data-swap-drain={draining && !reduceMotion ? "on" : "off"}
+      data-swap-flash={flash && !reduceMotion ? "on" : "off"}
+      className={`pointer-events-none fixed inset-0 z-0 overflow-hidden ${
+        draining && !reduceMotion ? "swap-stage-drain" : ""
+      }`}
+    >
       {slots.map((slot) => {
         const occupant = occupants[slot.id];
         if (!occupant || occupant.kind !== "prop") {
@@ -298,7 +404,9 @@ export function HomeSwapStage() {
         return (
           <div
             key={slot.id}
-            className={`absolute text-foreground/35 ${slot.className}`}
+            data-slot={slot.id}
+            data-occupant={occupant.id}
+            className={`absolute flex size-14 items-center justify-center text-foreground/35 md:size-16 ${slot.className}`}
           >
             <Mark
               className={
@@ -323,6 +431,8 @@ export function HomeSwapStage() {
             key={figureId}
             type="button"
             aria-label={label}
+            data-slot={slot.id}
+            data-occupant={figureId}
             className={`pointer-events-auto absolute flex size-14 items-center justify-center rounded-md text-foreground/50 transition-opacity hover:text-foreground/70 focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:outline-none md:size-16 ${slot.className}`}
             onPointerEnter={(event) => onFigurePointerEnter(event, figureId)}
             onPointerLeave={() => onFigurePointerLeave(figureId)}
@@ -336,12 +446,29 @@ export function HomeSwapStage() {
         );
       })}
 
-      {cueSlot && !reduceMotion ? (
-        <div
-          className={`absolute size-14 rounded-full border border-foreground/40 md:size-16 ${
-            slots.find((slot) => slot.id === cueSlot)?.className ?? ""
-          }`}
+      {cue && !reduceMotion ? (
+        <>
+          <SwapCueRings
+            slotClass={
+              slots.find((slot) => slot.id === cue.from)?.className ?? ""
+            }
+          />
+          <SwapCueRings
+            slotClass={slots.find((slot) => slot.id === cue.to)?.className ?? ""}
+          />
+        </>
+      ) : null}
+
+      {arrivalSlot && !reduceMotion ? (
+        <SwapArrivalRing
+          slotClass={
+            slots.find((slot) => slot.id === arrivalSlot)?.className ?? ""
+          }
         />
+      ) : null}
+
+      {flash && !reduceMotion ? (
+        <div aria-hidden="true" data-swap-flash-overlay="" className="swap-flash" />
       ) : null}
     </div>
   );

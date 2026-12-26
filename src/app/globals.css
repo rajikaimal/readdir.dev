@@ -121,3 +121,83 @@
     @apply bg-background text-foreground;
   }
 }
+
+.swap-stage-drain {
+  filter: saturate(0.35);
+}
+
+.swap-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.swap-rings {
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+
+.swap-ring {
+  position: absolute;
+  border-radius: 9999px;
+  border: 1.5px solid #a855f7;
+  box-shadow: 0 0 10px rgb(168 85 247 / 0.55);
+}
+
+.swap-ring-inner {
+  width: 52%;
+  height: 52%;
+  opacity: 0.8;
+}
+
+.swap-ring-mid {
+  width: 74%;
+  height: 74%;
+  opacity: 0.68;
+}
+
+.swap-ring-outer {
+  width: 100%;
+  height: 100%;
+  opacity: 0.55;
+  animation: swap-ring-out 120ms ease-out forwards;
+}
+
+.swap-ring-arrival {
+  width: 78%;
+  height: 78%;
+  opacity: 0.8;
+  animation: swap-arrival 150ms ease-out forwards;
+}
+
+@keyframes swap-ring-out {
+  from {
+    transform: scale(0.92);
+    opacity: 0.72;
+  }
+  to {
+    transform: scale(1.16);
+    opacity: 0.55;
+  }
+}
+
+@keyframes swap-arrival {
+  from {
+    transform: scale(0.72);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1.34);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swap-ring-outer,
+  .swap-ring-arrival {
+    animation: none;
+  }
+}
