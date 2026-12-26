@@ -151,42 +151,87 @@ export function FigureGuard({ className }: ArtProps) {
 
 export function KunaiMark({ className }: ArtProps) {
   return (
-    <svg viewBox="0 0 40 72" className={className} aria-hidden="true">
-      <path d="M20 4 L28 28 L20 34 L12 28 Z" fill="currentColor" />
-      <rect x="18" y="32" width="4" height="22" rx="1" fill="currentColor" />
+    <svg viewBox="0 0 40 80" className={className} aria-hidden="true">
+      <path
+        d="M20 3.5 C23.2 12 27.4 20.5 28.2 28.5 C28.6 32.2 25.4 35.2 20 36.2 C14.6 35.2 11.4 32.2 11.8 28.5 C12.6 20.5 16.8 12 20 3.5 Z"
+        fill="currentColor"
+      />
+      <path
+        d="M20 8.5 V32"
+        fill="none"
+        stroke="var(--background)"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        opacity="0.45"
+      />
+      <path
+        d="M14.2 35.2 H25.8 L24.4 38.4 H15.6 Z"
+        fill="currentColor"
+      />
+      <path
+        d="M17.1 38.2 H22.9 V58.5 H17.1 Z"
+        fill="currentColor"
+      />
+      <path
+        d="M16.6 42.2 H23.4 M16.6 46.4 H23.4 M16.6 50.6 H23.4 M16.6 54.8 H23.4"
+        fill="none"
+        stroke="var(--background)"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+        opacity="0.42"
+      />
       <circle
         cx="20"
-        cy="62"
-        r="6"
+        cy="67.5"
+        r="7.2"
         fill="none"
         stroke="currentColor"
-        strokeWidth="2.6"
+        strokeWidth="2.8"
       />
+      <circle cx="20" cy="67.5" r="2.1" fill="currentColor" opacity="0.7" />
     </svg>
   );
 }
 
 export function JacketMark({ className }: ArtProps) {
   return (
-    <svg viewBox="0 0 72 64" className={className} aria-hidden="true">
+    <svg viewBox="0 0 80 68" className={className} aria-hidden="true">
       <path
-        d="M18 14 L28 8 H44 L54 14 L66 22 L58 30 L54 26 V56 H18 V26 L14 30 L6 22 Z"
+        d="M22 16 L31 8.5 H49 L58 16 L74 24.5 L66.5 34 L60 28.5 V60.5 H20 V28.5 L13.5 34 L6 24.5 Z"
         fill="currentColor"
       />
       <path
-        d="M32 10 L36 22 L40 10"
+        d="M31 9.2 L40 20.5 L49 9.2"
         fill="none"
         stroke="var(--background)"
-        strokeWidth="2"
+        strokeWidth="2.1"
+        strokeLinejoin="round"
         opacity="0.5"
       />
       <path
-        d="M28 34 H44"
+        d="M40 20.5 V58"
         fill="none"
         stroke="var(--background)"
-        strokeWidth="2"
+        strokeWidth="1.8"
+        opacity="0.38"
+      />
+      <path
+        d="M26.5 36.5 H34.5 V45.5 H26.5 Z M45.5 36.5 H53.5 V45.5 H45.5 Z"
+        fill="none"
+        stroke="var(--background)"
+        strokeWidth="1.6"
         opacity="0.4"
       />
+      <path
+        d="M20 54.5 H60"
+        fill="none"
+        stroke="var(--background)"
+        strokeWidth="1.7"
+        opacity="0.32"
+      />
+      <circle cx="40" cy="30" r="1.5" fill="var(--background)" opacity="0.55" />
+      <circle cx="40" cy="38.5" r="1.5" fill="var(--background)" opacity="0.55" />
+      <circle cx="40" cy="47" r="1.5" fill="var(--background)" opacity="0.55" />
     </svg>
   );
 }
