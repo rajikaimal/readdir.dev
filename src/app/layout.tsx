@@ -50,7 +50,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${iceberg.variable} ${geistMono.variable} antialiased min-h-screen bg-background font-sans text-foreground tracking-tight`}
+        className={`${iceberg.variable} ${geistMono.variable} antialiased min-h-dvh bg-background font-sans text-foreground tracking-tight`}
       >
         <ThemeProvider
           attribute="class"
@@ -61,7 +61,7 @@ export default function RootLayout({
           <header className="absolute top-4 right-4 z-50">
             <ModeToggle />
           </header>
-          <main className="min-h-screen">
+          <main className="min-h-dvh">
             {children}
           </main>
         </ThemeProvider>
