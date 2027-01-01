@@ -232,21 +232,33 @@ export function MarsTransfer() {
       paintMarks(earth);
       paintMarks(mars);
 
-      const trail = dark ? "#ffffff" : "#000000";
-      ctx.strokeStyle = trail;
-      ctx.lineWidth = 1.5;
-      ctx.lineCap = "round";
-      const steps = 90;
-      const drawn = Math.max(1, Math.ceil(t * steps));
-      ctx.beginPath();
-      for (let i = 0; i <= drawn; i += 1) {
-        const p = flightPoint(Math.min(t, i / steps));
-        if (i === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
-      }
-      ctx.stroke();
-
       const pose = flightPoint(t);
+      // Keep a fading stretch of the orbit, then let the tail catch up on Mars.
+      const strength = 1 - smoothStep((elapsed - cycle) / (hold * 0.8));
+      if (!reduced.matches && t > 0 && strength > 0) {
+        const start = Math.max(0, t - 0.36 * strength);
+        const tail = flightPoint(start);
+        const ink = dark ? "#ffffff" : "#000000";
+        const trail = ctx.createLinearGradient(tail.x, tail.y, pose.x, pose.y);
+        trail.addColorStop(0, `${ink}00`);
+        trail.addColorStop(0.9, ink);
+
+        ctx.save();
+        ctx.globalAlpha = strength;
+        ctx.strokeStyle = trail;
+        ctx.lineWidth = 1.5;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(tail.x, tail.y);
+        const steps = 40;
+        for (let i = 1; i <= steps; i += 1) {
+          const p = flightPoint(start + ((t - start) * i) / steps);
+          ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
       // Pitch back to vertical for the final powered descent.
       const landing = smoothStep((t - 0.76) / 0.2);
       ctx.save();
