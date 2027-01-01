@@ -1,9 +1,15 @@
 const selectedProjects = [
-  "Placeholder project 1",
-  "Placeholder project 2",
-  "Placeholder project 3",
-  "Placeholder project 4",
-  "Placeholder project 5",
+  {
+    text: "A compiler implementation to transpile Ruby to Go written in Go.",
+    href: "https://www.researchgate.net/publication/343685520_Chidori_-_Analyzing_the_impact_of_Ruby%27s_dynamic_features_on_performance",
+  },
+  {
+    text: "BookingSG - A platform by Singapore gov to book resources.",
+    href: "https://home.booking.gov.sg/",
+  },
+  {
+    text: "NN - Modernising application and infrastructure through migration.",
+  },
 ];
 
 export default function Home() {
@@ -18,13 +24,26 @@ export default function Home() {
           </p>
         </header>
 
-        <section className="flex flex-col items-center justify-center">
+        <section className="flex w-full flex-col items-center justify-center">
           <h2 className="mb-4 text-sm font-medium tracking-tight text-muted-foreground">
             Selected projects
           </h2>
-          <ul className="list-disc space-y-2 pl-5 text-left text-sm tracking-tight">
+          <ul className="max-w-full list-disc space-y-2 pl-5 text-left text-sm tracking-tight">
             {selectedProjects.map((project) => (
-              <li key={project}>{project}</li>
+              <li key={project.text}>
+                {project.href ? (
+                  <a
+                    href={project.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-2 hover:text-muted-foreground"
+                  >
+                    {project.text}
+                  </a>
+                ) : (
+                  project.text
+                )}
+              </li>
             ))}
           </ul>
         </section>
