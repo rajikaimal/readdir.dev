@@ -10,7 +10,7 @@ const selectedProjects = [
     href: "https://www.researchgate.net/publication/343685520_Chidori_-_Analyzing_the_impact_of_Ruby%27s_dynamic_features_on_performance",
   },
   {
-    text: "BookingSG - A platform by Singapore gov to book resources.",
+    text: "BookingSG - A platform by GovTech Singapore to book resources.",
     href: "https://home.booking.gov.sg/",
   },
   {
