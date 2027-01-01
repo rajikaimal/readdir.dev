@@ -24,6 +24,13 @@ export default function Home() {
     <div className="container mx-auto flex min-h-screen max-w-4xl items-center px-4 py-16">
       <div className="grid w-full grid-cols-1 gap-12 md:grid-cols-2 md:items-stretch md:gap-16">
         <header className="flex flex-col items-center justify-center text-center">
+          <img
+            src="/img/portrait.jpg"
+            alt="Rajika Imal"
+            width={112}
+            height={112}
+            className="mb-4 size-28 rounded-full object-cover"
+          />
           <h1 className="group relative w-fit text-2xl font-bold tracking-tighter">
             readdir.dev
             <span
