@@ -4,6 +4,7 @@ import { Github, Linkedin } from "lucide-react";
 const selectedProjects = [
   {
     text: "NN - Modernising application and infrastructure",
+    href: "https://www.nn.nl/",
   },
   {
     text: "Chidori - A compiler implementation to transpile Ruby to Go written in Go.",
