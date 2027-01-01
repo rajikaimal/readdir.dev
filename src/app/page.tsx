@@ -10,6 +10,10 @@ const selectedProjects = [
   {
     text: "NN - Modernising application and infrastructure through migration.",
   },
+  {
+    text: "NodeCloud - The Node.js API for open cloud",
+    href: "https://github.com/leopardslab/nodecloud",
+  },
 ];
 
 export default function Home() {
