@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Github, Linkedin } from "lucide-react";
+import { MarsTransfer } from "@/components/mars-transfer";
 
 const selectedProjects = [
   {
@@ -21,9 +22,10 @@ const selectedProjects = [
 
 export default function Home() {
   return (
-    <div className="container mx-auto flex min-h-screen max-w-4xl items-center px-4 py-16">
-      <div className="grid w-full grid-cols-1 gap-12 md:grid-cols-2 md:items-stretch md:gap-16">
-        <header className="flex flex-col items-center justify-center text-center">
+    <div className="flex min-h-screen flex-col">
+      <div className="container mx-auto flex w-full max-w-4xl flex-1 items-center px-4 py-16">
+        <div className="grid w-full grid-cols-1 gap-12 md:grid-cols-2 md:items-stretch md:gap-16">
+          <header className="flex flex-col items-center justify-center text-center">
           <h1 className="group relative w-fit text-2xl font-bold tracking-tighter">
             readdir.dev
             <span
@@ -88,7 +90,9 @@ export default function Home() {
             ))}
           </ul>
         </section>
+        </div>
       </div>
+      <MarsTransfer />
     </div>
   );
 }
