@@ -11,7 +11,7 @@ const selectedProjects = [
     href: "https://home.booking.gov.sg/",
   },
   {
-    text: "NN - Modernising application and infrastructure through migration.",
+    text: "NN - Modernising application and infrastructure",
   },
   {
     text: "NodeCloud - The Node.js API for open cloud",
