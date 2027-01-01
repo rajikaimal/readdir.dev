@@ -12,6 +12,10 @@ type Mark = {
 };
 
 const GLYPHS = [".", ":", "-", "+", "/", "\\", "*"];
+const EARTH_X = 0.16;
+const MARS_X = 0.84;
+const PLANET_Y = 0.78;
+const MARS_SCALE = 0.92;
 
 function hash(n: number) {
   const x = Math.sin(n * 127.1) * 43758.5453;
@@ -55,19 +59,16 @@ function planetMarks(
   return marks;
 }
 
-function flightPoint(t: number, width: number, padY: number, height: number) {
-  const earthX = width * 0.16;
-  const marsX = width * 0.84;
-  const x = earthX + (marsX - earthX) * t;
-  const y = padY - Math.sin(Math.PI * t) * height * 0.42;
-  return { x, y };
+function smoothStep(t: number) {
+  const u = Math.max(0, Math.min(1, t));
+  return u * u * (3 - 2 * u);
 }
 
 function drawStarship(
   ctx: CanvasRenderingContext2D,
   ink: string,
   shade: string,
-  flame: boolean,
+  thrust: number,
   flicker: boolean,
 ) {
   ctx.lineJoin = "round";
@@ -118,11 +119,11 @@ function drawStarship(
   ctx.fillStyle = shade;
   ctx.fillRect(-5.5, 14, 11, 4);
 
-  if (flame) {
+  if (thrust > 0) {
     ctx.fillStyle = flicker ? "#e36b2c" : "#f0a15a";
     ctx.beginPath();
     ctx.moveTo(-3.5, 18);
-    ctx.lineTo(0, flicker ? 30 : 26);
+    ctx.lineTo(0, 18 + thrust * (flicker ? 12 : 8));
     ctx.lineTo(3.5, 18);
     ctx.fill();
   }
@@ -141,6 +142,8 @@ export function MarsTransfer() {
     let frame = 0;
     let width = 0;
     let height = 0;
+    let radius = 0;
+    let scale = 1;
     let earth: Mark[] = [];
     let mars: Mark[] = [];
     let stars: Mark[] = [];
@@ -156,19 +159,20 @@ export function MarsTransfer() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       const dark = isDark();
-      const radius = Math.max(28, Math.min(54, height * 0.28, width * 0.09));
+      radius = Math.min(54, height * 0.21, width * 0.09);
+      scale = Math.max(0.85, Math.min(1.15, width / 980));
       earth = planetMarks(
-        width * 0.16,
-        height * 0.78,
+        width * EARTH_X,
+        height * PLANET_Y,
         radius,
         dark ? ["#8fd0ea", "#4f9ec4", "#d7f3ff"] : ["#1c6f9c", "#3d97c4", "#0e4d73"],
         11,
         (nx, ny) => ny > -0.15 && ny < 0.35 && nx > -0.45 && nx < 0.2,
       );
       mars = planetMarks(
-        width * 0.84,
-        height * 0.78,
-        radius * 0.92,
+        width * MARS_X,
+        height * PLANET_Y,
+        radius * MARS_SCALE,
         dark ? ["#f0b089", "#d27a55", "#ffd7c2"] : ["#c4623a", "#e08a58", "#8d3b24"],
         29,
         (nx, ny) => Math.hypot(nx - 0.15, ny + 0.05) < 0.28,
@@ -195,6 +199,26 @@ export function MarsTransfer() {
       ctx.globalAlpha = 1;
     };
 
+    const flightPoint = (t: number) => {
+      // The engine is 18 units below the pivot; the flame extends to 30.
+      const launchY = height * PLANET_Y - radius - 18 * scale;
+      const rise = Math.min(height * 0.42, launchY - 30 * scale - 4);
+      const drop = radius * (1 - MARS_SCALE);
+      const span = width * (MARS_X - EARTH_X);
+      const sin = Math.sin(Math.PI * t);
+      const cos = Math.cos(Math.PI * t);
+      const across = (1 - cos) / 2;
+
+      // A half ellipse gives vertical endpoints. Its tangent drives the nose.
+      return {
+        x: width * EARTH_X + span * across,
+        y: launchY + drop * across - rise * sin,
+        dx: (span * sin) / 2,
+        dy: (drop * sin) / 2 - rise * cos,
+        altitude: rise * sin,
+      };
+    };
+
     const draw = (now: number) => {
       const dark = isDark();
       ctx.clearRect(0, 0, width, height);
@@ -202,47 +226,41 @@ export function MarsTransfer() {
       const cycle = 9000;
       const hold = 1600;
       const elapsed = (now - started) % (cycle + hold);
-      const t = reduced.matches ? 1 : Math.min(1, elapsed / cycle);
+      const t = reduced.matches ? 1 : smoothStep(elapsed / cycle);
 
       paintMarks(stars);
       paintMarks(earth);
       paintMarks(mars);
 
-      const radius = Math.max(28, Math.min(54, height * 0.28, width * 0.09));
-      const padY = height * 0.78 - radius - 22;
       const trail = dark ? "#ffffff" : "#000000";
       ctx.strokeStyle = trail;
       ctx.lineWidth = 1.5;
       ctx.lineCap = "round";
       const steps = 90;
-      const drawn = Math.max(1, Math.round(t * steps));
+      const drawn = Math.max(1, Math.ceil(t * steps));
       ctx.beginPath();
       for (let i = 0; i <= drawn; i += 1) {
-        const p = flightPoint(i / steps, width, padY, height);
+        const p = flightPoint(Math.min(t, i / steps));
         if (i === 0) ctx.moveTo(p.x, p.y);
         else ctx.lineTo(p.x, p.y);
       }
       ctx.stroke();
 
-      const pose = flightPoint(t, width, padY, height);
+      const pose = flightPoint(t);
+      // Pitch back to vertical for the final powered descent.
+      const landing = smoothStep((t - 0.76) / 0.2);
       ctx.save();
       ctx.translate(pose.x, pose.y);
-      const scale = Math.max(0.85, Math.min(1.15, width / 980));
+      ctx.rotate(Math.atan2(pose.dx, -pose.dy) * (1 - landing));
       ctx.scale(scale, scale);
       drawStarship(
         ctx,
         dark ? "#f4f4f4" : "#171717",
         dark ? "#bdbdbd" : "#4a4a4a",
-        t < 1 && !reduced.matches,
+        t === 1 ? 0 : Math.min(1, pose.altitude / (12 * scale)),
         Math.sin(now / 70) > 0,
       );
       ctx.restore();
-
-      ctx.fillStyle = dark ? "#d5e7f5" : "#38546c";
-      ctx.font = "11px ui-sans-serif, system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("EARTH", width * 0.16, Math.min(height - 8, height * 0.78 + Math.min(54, height * 0.28) + 16));
-      ctx.fillText("MARS", width * 0.84, Math.min(height - 8, height * 0.78 + Math.min(54, height * 0.28) + 16));
 
       frame = window.requestAnimationFrame(draw);
     };
