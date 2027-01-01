@@ -1,62 +1,93 @@
 import Link from "next/link";
 import { Github, Linkedin } from "lucide-react";
-import { getSortedPostsData } from "@/lib/posts";
-import { Separator } from "@/components/ui/separator";
+
+const selectedProjects = [
+  {
+    text: "NN - Modernising application and infrastructure",
+  },
+  {
+    text: "Chidori - A compiler implementation to transpile Ruby to Go written in Go.",
+    href: "https://www.researchgate.net/publication/343685520_Chidori_-_Analyzing_the_impact_of_Ruby%27s_dynamic_features_on_performance",
+  },
+  {
+    text: "BookingSG - A platform by Singapore gov to book resources.",
+    href: "https://home.booking.gov.sg/",
+  },
+  {
+    text: "NodeCloud - The Node.js API for open cloud",
+    href: "https://github.com/leopardslab/nodecloud",
+  },
+];
 
 export default function Home() {
-  const allPostsData = getSortedPostsData();
-
   return (
-    <div className="container mx-auto py-10 px-4 max-w-2xl">
-      <header className="mb-8 text-center">
-        <h1 className="text-2xl font-bold tracking-tighter mb-2">
-          readdir.dev
-        </h1>
-        <p className="text-muted-foreground text-sm tracking-tight mb-4">
-          Progress over perfection
-        </p>
-        <div className="flex items-center justify-center gap-4">
-          <a
-            href="https://github.com/rajikaimal"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="GitHub"
-            className="text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <Github className="size-5" aria-hidden="true" />
-          </a>
-          <a
-            href="https://www.linkedin.com/in/rajikaimal/"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="LinkedIn"
-            className="text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <Linkedin className="size-5" aria-hidden="true" />
-          </a>
-        </div>
-      </header>
+    <div className="container mx-auto flex min-h-screen max-w-4xl items-center px-4 py-16">
+      <div className="grid w-full grid-cols-1 gap-12 md:grid-cols-2 md:items-stretch md:gap-16">
+        <header className="flex flex-col items-center justify-center text-center">
+          <h1 className="group relative w-fit text-2xl font-bold tracking-tighter">
+            readdir.dev
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-0 top-0 w-0 overflow-hidden whitespace-nowrap text-red-600 transition-[width] duration-500 ease-out group-hover:w-full dark:text-red-400"
+            >
+              readdir.dev
+            </span>
+          </h1>
+          <p className="mt-3 text-sm tracking-tight">by Rajika Imal</p>
+          <p className="mt-1 text-sm tracking-tight text-muted-foreground">
+            Software Engineer
+          </p>
+          <div className="mt-4 flex items-center justify-center gap-4">
+            <a
+              href="https://github.com/rajikaimal"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GitHub"
+              className="text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <Github className="size-5" aria-hidden="true" />
+            </a>
+            <a
+              href="https://www.linkedin.com/in/rajikaimal/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="LinkedIn"
+              className="text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <Linkedin className="size-5" aria-hidden="true" />
+            </a>
+            <Link
+              href="/blog"
+              className="text-sm tracking-tight text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Blog
+            </Link>
+          </div>
+        </header>
 
-      <Separator className="my-6" />
-
-      <div className="flex flex-col gap-3">
-        {allPostsData.map(({ id, date, title }) => (
-          <Link
-            href={`/posts/${id}`}
-            key={id}
-            className="group relative overflow-hidden rounded-lg p-2 -mx-2 transition-all hover:bg-transparent"
-          >
-            <div className="absolute inset-0 w-0 bg-red-500/10 transition-all duration-300 ease-out group-hover:w-full" />
-            <div className="relative z-10 flex flex-col sm:flex-row sm:items-baseline sm:justify-between">
-              <h2 className="text-base font-medium tracking-tight group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors">
-                {title}
-              </h2>
-              <time className="text-xs text-muted-foreground font-mono shrink-0">
-                {date}
-              </time>
-            </div>
-          </Link>
-        ))}
+        <section className="flex w-full flex-col items-center justify-center">
+          <h2 className="mb-4 text-sm font-medium tracking-tight text-muted-foreground">
+            Selected project contributions
+          </h2>
+          <ul className="max-w-full list-disc space-y-2 pl-5 text-left text-sm tracking-tight">
+            {selectedProjects.map((project) => (
+              <li key={project.text}>
+                {project.href ? (
+                  <a
+                    href={project.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-2 hover:text-muted-foreground"
+                  >
+                    {project.text}
+                  </a>
+                ) : (
+                  project.text
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     </div>
   );

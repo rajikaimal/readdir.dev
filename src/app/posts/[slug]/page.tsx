@@ -67,7 +67,7 @@ export default async function Post({ params }: Props) {
   return (
     <article className="container mx-auto pt-16 pb-10 px-4 max-w-2xl">
       <div className="absolute top-4 left-4 z-50">
-        <BackButton />
+        <BackButton href="/blog" label="Back to blog" />
       </div>
 
       <header className="mb-8 text-center">
