@@ -26,7 +26,7 @@ export default function Home() {
 
         <section className="flex w-full flex-col items-center justify-center">
           <h2 className="mb-4 text-sm font-medium tracking-tight text-muted-foreground">
-            Selected projects
+            Selected project contributions
           </h2>
           <ul className="max-w-full list-disc space-y-2 pl-5 text-left text-sm tracking-tight">
             {selectedProjects.map((project) => (
