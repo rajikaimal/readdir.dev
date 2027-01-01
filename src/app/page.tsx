@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { Github, Linkedin } from "lucide-react";
+
 const selectedProjects = [
   {
     text: "A compiler implementation to transpile Ruby to Go written in Go.",
@@ -26,6 +29,32 @@ export default function Home() {
           <p className="mt-1 text-sm tracking-tight text-muted-foreground">
             Software Engineer
           </p>
+          <div className="mt-4 flex items-center justify-center gap-4">
+            <a
+              href="https://github.com/rajikaimal"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GitHub"
+              className="text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <Github className="size-5" aria-hidden="true" />
+            </a>
+            <a
+              href="https://www.linkedin.com/in/rajikaimal/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="LinkedIn"
+              className="text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <Linkedin className="size-5" aria-hidden="true" />
+            </a>
+            <Link
+              href="/blog"
+              className="text-sm tracking-tight text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Blog
+            </Link>
+          </div>
         </header>
 
         <section className="flex w-full flex-col items-center justify-center">
