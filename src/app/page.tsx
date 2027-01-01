@@ -3,15 +3,15 @@ import { Github, Linkedin } from "lucide-react";
 
 const selectedProjects = [
   {
+    text: "NN - Modernising application and infrastructure",
+  },
+  {
     text: "Chidori - A compiler implementation to transpile Ruby to Go written in Go.",
     href: "https://www.researchgate.net/publication/343685520_Chidori_-_Analyzing_the_impact_of_Ruby%27s_dynamic_features_on_performance",
   },
   {
     text: "BookingSG - A platform by Singapore gov to book resources.",
     href: "https://home.booking.gov.sg/",
-  },
-  {
-    text: "NN - Modernising application and infrastructure",
   },
   {
     text: "NodeCloud - The Node.js API for open cloud",
