@@ -14,8 +14,19 @@ type Mark = {
 const GLYPHS = [".", ":", "-", "+", "/", "\\", "*"];
 const EARTH_X = 0.16;
 const MARS_X = 0.84;
-const PLANET_Y = 0.78;
+const PLANET_Y = 0.69;
 const MARS_SCALE = 0.92;
+
+const ASTEROID = [
+  "    /+*:",
+  "  .*+::+/-",
+  " /+:.:*-::+",
+  " *:.+/*:-.:",
+  "+*:+-::./+-:",
+  " /-:..+:-/*",
+  "   *+/:.:-",
+  "     -:+/",
+];
 
 function hash(n: number) {
   const x = Math.sin(n * 127.1) * 43758.5453;
@@ -143,10 +154,12 @@ export function MarsTransfer() {
     let width = 0;
     let height = 0;
     let radius = 0;
-    let scale = 1;
+    let sceneScale = 1;
+    let rocketScale = 1;
     let earth: Mark[] = [];
     let mars: Mark[] = [];
-    let stars: Mark[] = [];
+    let stars: (Mark & { phase: number; speed: number })[] = [];
+    let asteroid: Mark[] = [];
     const started = performance.now();
 
     const rebuild = () => {
@@ -160,7 +173,8 @@ export function MarsTransfer() {
 
       const dark = isDark();
       radius = Math.min(54, height * 0.21, width * 0.09);
-      scale = Math.max(0.85, Math.min(1.15, width / 980));
+      sceneScale = Math.max(0.85, Math.min(1.15, width / 980));
+      rocketScale = 0.75 * sceneScale;
       earth = planetMarks(
         width * EARTH_X,
         height * PLANET_Y,
@@ -181,10 +195,26 @@ export function MarsTransfer() {
         x: hash(i + 2) * width,
         y: hash(i + 40) * height * 0.55,
         glyph: hash(i + 7) > 0.8 ? "+" : ".",
-        color: dark ? "#d5e7f5" : "#6d8aa0",
-        size: 8 + hash(i + 1) * 3,
-        alpha: 0.35 + hash(i + 3) * 0.45,
+        color: dark ? "#d5e7f5" : "#52748f",
+        size: 9 + hash(i + 1) * 3,
+        alpha: 1,
+        phase: hash(i + 3) * Math.PI * 2,
+        speed: 1 + hash(i + 5) * 1.2,
       }));
+      asteroid = [];
+      ASTEROID.forEach((row, y) => {
+        [...row].forEach((glyph, x) => {
+          if (glyph === " ") return;
+          asteroid.push({
+            x: (x - 5.5) * 2.2,
+            y: (y - 3.5) * 2.5,
+            glyph,
+            color: dark ? "#decfc0" : "#635749",
+            size: 4.2,
+            alpha: 1 - (x + y) * 0.028,
+          });
+        });
+      });
     };
 
     const paintMarks = (marks: Mark[]) => {
@@ -201,8 +231,8 @@ export function MarsTransfer() {
 
     const flightPoint = (t: number) => {
       // The engine is 18 units below the pivot; the flame extends to 30.
-      const launchY = height * PLANET_Y - radius - 18 * scale;
-      const rise = Math.min(height * 0.42, launchY - 30 * scale - 4);
+      const launchY = height * PLANET_Y - radius - 18 * rocketScale;
+      const rise = Math.min(height * 0.42, launchY - 30 * rocketScale - 4);
       const drop = radius * (1 - MARS_SCALE);
       const span = width * (MARS_X - EARTH_X);
       const sin = Math.sin(Math.PI * t);
@@ -228,9 +258,25 @@ export function MarsTransfer() {
       const elapsed = (now - started) % (cycle + hold);
       const t = reduced.matches ? 1 : smoothStep(elapsed / cycle);
 
+      const seconds = reduced.matches ? 0 : (now - started) / 1000;
+      for (const star of stars) {
+        star.alpha = 0.57 + 0.36 * Math.sin(star.phase + seconds * star.speed);
+      }
       paintMarks(stars);
       paintMarks(earth);
       paintMarks(mars);
+
+      // A tilted, 20-second orbit below the flight path, independent of launch.
+      const orbit = (seconds * Math.PI) / 10 - 0.8;
+      ctx.save();
+      ctx.translate(
+        width * (0.5 + 0.145 * Math.cos(orbit)),
+        height * (0.68 + 0.105 * Math.sin(orbit) - 0.045 * Math.cos(orbit)),
+      );
+      ctx.rotate(orbit);
+      ctx.scale(sceneScale, sceneScale);
+      paintMarks(asteroid);
+      ctx.restore();
 
       const pose = flightPoint(t);
       // Keep a fading stretch of the orbit, then let the tail catch up on Mars.
@@ -264,12 +310,12 @@ export function MarsTransfer() {
       ctx.save();
       ctx.translate(pose.x, pose.y);
       ctx.rotate(Math.atan2(pose.dx, -pose.dy) * (1 - landing));
-      ctx.scale(scale, scale);
+      ctx.scale(rocketScale, rocketScale);
       drawStarship(
         ctx,
         dark ? "#f4f4f4" : "#171717",
         dark ? "#bdbdbd" : "#4a4a4a",
-        t === 1 ? 0 : Math.min(1, pose.altitude / (12 * scale)),
+        t === 1 ? 0 : Math.min(1, pose.altitude / (12 * rocketScale)),
         Math.sin(now / 70) > 0,
       );
       ctx.restore();
