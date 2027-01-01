@@ -9,6 +9,7 @@ type Mark = {
   color: string;
   size: number;
   alpha: number;
+  surface?: { longitude: number; ringRadius: number };
 };
 
 const GLYPHS = [".", ":", "-", "+", "/", "\\", "*"];
@@ -48,21 +49,28 @@ function planetMarks(
   const marks: Mark[] = [];
   const step = Math.max(2.4, radius / 16);
   let i = 0;
-  for (let y = -radius; y <= radius; y += step) {
-    for (let x = -radius; x <= radius; x += step * 0.72) {
-      const nx = x / radius;
-      const ny = y / radius;
-      if (nx * nx + ny * ny > 0.92) continue;
-      const n = seed + i;
-      i += 1;
+  // Wrap each row around a full latitude ring, including the far side.
+  for (let y = -radius + step; y < radius; y += step) {
+    const ny = y / radius;
+    if (ny * ny >= 0.92) continue;
+    const ringRadius = radius * Math.sqrt(0.92 - ny * ny);
+    const count = Math.round((2 * Math.PI * ringRadius) / (step * 0.72));
+    const offset = hash(seed + i);
+    for (let j = 0; j < count; j++) {
+      const n = seed + i++;
       if (hash(n) < 0.18) continue;
+      const jitter = (hash(n + 8) - 0.5) * 1.2;
+      const longitude = ((j + offset) * 2 * Math.PI) / count + jitter / ringRadius;
+      const nx = (ringRadius * Math.sin(longitude)) / radius;
       const shade = land(nx, ny) ? 0 : hash(n + 3) > 0.55 ? 1 : 2;
       marks.push({
-        x: cx + x + (hash(n + 8) - 0.5) * 1.2,
+        x: cx,
         y: cy + y + (hash(n + 9) - 0.5) * 1.2,
+        surface: { longitude, ringRadius },
         glyph: GLYPHS[Math.floor(hash(n + 4) * GLYPHS.length)],
         color: colors[shade],
-        size: step * (0.85 + hash(n + 5) * 0.35),
+        // Share a small set of font sizes so the canvas can reuse cached glyphs.
+        size: Math.round(step * (0.85 + hash(n + 5) * 0.35) * 10) / 10,
         alpha: 0.55 + hash(n + 6) * 0.4,
       });
     }
@@ -217,14 +225,23 @@ export function MarsTransfer() {
       });
     };
 
-    const paintMarks = (marks: Mark[]) => {
+    const paintMarks = (marks: Mark[], rotation = 0) => {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       for (const mark of marks) {
-        ctx.globalAlpha = mark.alpha;
+        let { x, alpha } = mark;
+        if (mark.surface) {
+          const angle = mark.surface.longitude + rotation;
+          const facing = Math.cos(angle);
+          if (facing <= 0) continue;
+          x += mark.surface.ringRadius * Math.sin(angle);
+          // Fade as the marks crowd together at the rim.
+          alpha *= facing;
+        }
+        ctx.globalAlpha = alpha;
         ctx.fillStyle = mark.color;
         ctx.font = `${mark.size}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-        ctx.fillText(mark.glyph, mark.x, mark.y);
+        ctx.fillText(mark.glyph, x, mark.y);
       }
       ctx.globalAlpha = 1;
     };
@@ -263,8 +280,8 @@ export function MarsTransfer() {
         star.alpha = 0.57 + 0.36 * Math.sin(star.phase + seconds * star.speed);
       }
       paintMarks(stars);
-      paintMarks(earth);
-      paintMarks(mars);
+      paintMarks(earth, (seconds * 2 * Math.PI) / 24);
+      paintMarks(mars, (seconds * 2 * Math.PI) / 28);
 
       // A tilted, 20-second orbit below the flight path, independent of launch.
       const orbit = (seconds * Math.PI) / 10 - 0.8;
