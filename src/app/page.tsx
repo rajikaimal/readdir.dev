@@ -3,7 +3,7 @@ import { Github, Linkedin } from "lucide-react";
 
 const selectedProjects = [
   {
-    text: "Chidori: A compiler implementation to transpile Ruby to Go written in Go.",
+    text: "Chidori - A compiler implementation to transpile Ruby to Go written in Go.",
     href: "https://www.researchgate.net/publication/343685520_Chidori_-_Analyzing_the_impact_of_Ruby%27s_dynamic_features_on_performance",
   },
   {
